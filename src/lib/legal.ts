@@ -40,7 +40,7 @@ import { dentuxConfig, dentuxPlans } from "@/lib/dentux";
  */
 export const legalEntity = {
   /** Nombre del titular, tal como figura en el RUC. */
-  name: "Jessica Alarcon",
+  name: "Jessica Carolina Alarcon Caballero",
   /** RUC con dígito verificador. */
   taxId: "5711437-4",
   /**
@@ -58,11 +58,11 @@ export const legalEntity = {
    * N.º 4868/2013 para el comercio electrónico; por eso se publica en los
    * términos aunque WhatsApp siga siendo el canal de atención habitual.
    *
-   * Se muestra como texto plano, sin enlace `mailto:`: es lo primero que
-   * buscan los cosechadores de direcciones. Reemplazar por una casilla del
-   * dominio en cuanto exista, para no publicar el correo personal.
+   * Es el de contacto de SolvorX, el mismo en todos los proyectos. Se muestra
+   * como texto plano, sin enlace `mailto:`: es lo primero que buscan los
+   * cosechadores de direcciones.
    */
-  email: "jessicala182@gmail.com",
+  email: "solvorxcontact@gmail.com",
   jurisdiction: "República del Paraguay",
   /**
    * Fernando de la Mora pertenece a la Circunscripción Judicial de Central
@@ -177,7 +177,7 @@ export const solvorxTerms: LegalDocument = {
   title: "Términos y condiciones",
   description: `Términos y condiciones de uso del sitio y de contratación de los servicios de ${siteConfig.name} en Paraguay.`,
   summary: `Estas condiciones regulan el uso de este sitio y la contratación de los servicios de ${siteConfig.name}. Están escritas en lenguaje simple a propósito: si algo no queda claro, preguntanos antes de contratar.`,
-  updatedAt: "2026-09-30",
+  updatedAt: "2026-12-19",
   sections: [
     {
       id: "quienes-somos",
@@ -413,7 +413,7 @@ export const dentuxTerms: LegalDocument = {
   title: `Términos y condiciones de ${dentuxConfig.name}`,
   description: `Condiciones de uso y contratación de ${dentuxConfig.name}, el software de gestión para clínicas odontológicas de ${siteConfig.name}.`,
   summary: `Estas condiciones regulan el uso de ${dentuxConfig.name}, el servicio de gestión odontológica de ${siteConfig.name}. Complementan los <a href="${solvorxTerms.path}">términos generales de ${siteConfig.name}</a>; ante una diferencia, manda este documento.`,
-  updatedAt: "2026-09-30",
+  updatedAt: "2026-12-19",
   sections: [
     {
       id: "partes",

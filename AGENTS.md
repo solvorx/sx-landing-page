@@ -33,7 +33,7 @@ Landing page de SolvorX (Next.js 16 App Router, TypeScript, Tailwind v4, `motion
   metadata, sitemap, imagen OG y el JSON-LD de organización.
 - **Contenido de DentuX**: [`src/lib/dentux.ts`](src/lib/dentux.ts) — hero,
   capacidades, pasos, planes y FAQ del producto. Los límites de cada plan
-  (usuarios, turnos por mes y cupo de correos) son **espejo del catálogo
+  (usuarios, turnos por mes y cupos de avisos por WhatsApp y correo) son **espejo del catálogo
   real** de `sx-dentux-service` (`prisma/seed.ts`, tabla `billing.plan`): si
   cambian allá, cambian acá. Los términos de DentuX los leen de ahí.
 - **Documentos legales**, todos como datos:
@@ -127,15 +127,12 @@ publica la lista de precios (se ve en vivo en el panel y en el checkout).
 - **Decidir la modalidad de entrega** de la sección "Titularidad del software":
   hoy el texto cubre las dos (cesión al cliente vs. licencia con alojamiento
   propio) y deja la licencia como supletoria.
-- **Evaluar una casilla de dominio propio** (por ejemplo `hola@solvorx.com`)
-  que reemplace al Gmail personal publicado en los términos: el art. 7 de la
-  Ley N.º 4868/2013 exige una dirección electrónica, pero no que sea personal.
 - **Sumar Pagopar a los medios de pago** cuando la cuenta quede habilitada
   para servicios virtuales: la cláusula "Pagos en línea" de SolvorX, "Cómo se
   paga" de DentuX, el aviso `dentuxBillingNotice` y la FAQ de pagos hoy dicen
   "solo transferencia" y tienen que seguir diciendo lo mismo entre sí.
 - **Plazos de la suscripción** en los términos de DentuX (`subscriptionPolicy`
-  en `legal.ts`): espejo de la política del proyecto `dentux` en sx-payment
+  en `legal.ts`): espejo de la política del comercio `dentux` en VorPay
   (gracia 5, mora 15, cobro 5 días antes, aviso de suba 30). Confirmar que
   prod usa esos valores.
 - Reescribir el copy de `features` y `steps` en `src/lib/site.ts` con

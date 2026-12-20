@@ -18,14 +18,19 @@ function quotaLines(plan: DentuxPlan) {
     plan.maxUsers === 1
       ? "1 usuario con acceso"
       : `Hasta ${formatQuota(plan.maxUsers)} usuarios con acceso`,
-    `Hasta ${formatQuota(plan.maxAppointmentsPerMonth)} turnos por mes`,
-    `${formatQuota(plan.quota.email)} recordatorios por correo al mes`,
+    plan.maxAppointmentsPerMonth === null
+      ? "Turnos sin tope"
+      : `Hasta ${formatQuota(plan.maxAppointmentsPerMonth)} turnos por mes`,
+    ...(plan.quota.whatsapp > 0
+      ? [`${formatQuota(plan.quota.whatsapp)} avisos por WhatsApp al mes`]
+      : []),
+    `${formatQuota(plan.quota.email)} avisos por correo al mes`,
   ];
 }
 
 /**
  * Planes de DentuX. No se muestran precios: se ven en el panel y en el
- * checkout, en vivo desde sx-payment (ver `dentuxBillingNotice` y la cláusula
+ * checkout, en vivo desde VorPay (ver `dentuxBillingNotice` y la cláusula
  * "Cómo se paga" de `src/lib/legal.ts`, que tienen que decir lo mismo). Los
  * límites son espejo del catálogo real de `sx-dentux-service`.
  */
@@ -47,12 +52,12 @@ export function DentuxPlans() {
           </h2>
           <p className="mt-4 text-base leading-relaxed text-brand-slate/65">
             La diferencia entre planes está en el equipo, los turnos por mes y
-            el cupo de recordatorios. Agenda, pacientes y portal del paciente
-            están en todos.
+            los avisos por WhatsApp y correo. Agenda, pacientes y portal del
+            paciente están en todos.
           </p>
         </Reveal>
 
-        <ul className="mt-14 grid gap-5 md:grid-cols-2">
+        <ul className="mt-14 grid gap-5 lg:grid-cols-3">
           {dentuxPlans.map((plan, i) => (
             <Reveal
               as="li"
@@ -78,7 +83,7 @@ export function DentuxPlans() {
                 {plan.summary}
               </p>
 
-              <ul className="mt-7 space-y-2.5 border-t border-brand-ink/8 pt-7">
+              <ul className="mt-7 flex-1 space-y-2.5 border-t border-brand-ink/8 pt-7">
                 {[...quotaLines(plan), ...plan.includes].map((item) => (
                   <li
                     key={item}
@@ -100,9 +105,7 @@ export function DentuxPlans() {
                 rel="noreferrer noopener"
                 className="mt-8 self-start"
               >
-                {plan.code === "free"
-                  ? "Quiero el plan Free"
-                  : "Quiero el plan Standard"}
+                Quiero el plan {plan.name}
               </Button>
             </Reveal>
           ))}

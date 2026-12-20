@@ -3,7 +3,7 @@
  *
  * Fuente de verdad de la vista `/dentux`: de acá salen la metadata, el JSON-LD
  * (`SoftwareApplication` + `FAQPage`), la imagen OG y las secciones. Los datos
- * duros (cupos de mensajes de cada plan) son espejo del catálogo real de
+ * duros (usuarios, turnos y cupos de avisos de cada plan) son espejo del catálogo real de
  * `sx-dentux-service` (`prisma/seed.ts`, tabla `billing.plan`): si cambian allá,
  * cambian acá.
  *
@@ -54,12 +54,12 @@ export const dentuxFeatures: Feature[] = [
   {
     icon: "bell",
     title: "Recordatorios automáticos",
-    body: "Avisos por correo y SMS antes de cada cita. Menos ausencias y menos tiempo de recepción al teléfono confirmando uno por uno.",
+    body: "Avisos por WhatsApp o correo electrónico antes de cada cita. Menos ausencias y menos tiempo de recepción al teléfono confirmando uno por uno.",
   },
   {
     icon: "spark",
     title: "Portal del paciente",
-    body: "El paciente entra desde un enlace de un solo uso —sin usuario ni contraseña— para ver, agendar o cancelar su cita.",
+    body: "El paciente agenda sin crear una cuenta, o entra con su cuenta de SolvorX para ver todos sus turnos.",
   },
   {
     icon: "shield",
@@ -92,8 +92,15 @@ export type DentuxPlan = {
   code: string;
   name: string;
   summary: string;
-  /** Cupo de mensajes por ciclo de facturación, espejo de `billing.plan`. */
-  quota: { email: number; sms: number };
+  /**
+   * Cupo de avisos por canal y por ciclo de facturación, espejo de `billing.plan.entitlements`. Cuenta todo aviso
+   * que paga la clínica, no solo los recordatorios. WhatsApp en 0: el plan no lo incluye (se suma con un pack).
+   */
+  quota: { whatsapp: number; email: number };
+  /** Usuarios con acceso a la vez, espejo de `billing.plan.max_users`. */
+  maxUsers: number;
+  /** Turnos por mes calendario, espejo de `billing.plan.max_appointments_per_month`. `null`: sin tope. */
+  maxAppointmentsPerMonth: number | null;
   includes: string[];
   featured?: boolean;
 };
@@ -103,35 +110,44 @@ export const dentuxPlans: DentuxPlan[] = [
     code: "free",
     name: "Free",
     summary: "Para arrancar y ordenar la agenda de un consultorio chico.",
-    quota: { email: 1000, sms: 200 },
+    quota: { whatsapp: 0, email: 500 },
+    maxUsers: 1,
+    maxAppointmentsPerMonth: 100,
     includes: [
-      "Agenda, pacientes y profesionales sin límite",
+      "Agenda, pacientes y profesionales",
       "Portal del paciente",
       "Recordatorios automáticos dentro del cupo",
+      "Packs de WhatsApp o de correo cuando el cupo no alcanza, sin vencimiento",
     ],
   },
   {
     code: "standard",
     name: "Standard",
-    summary: "Para clínicas con varios sillones y agenda llena todo el día.",
-    quota: { email: 5000, sms: 1000 },
-    includes: [
-      "Todo lo del plan Free",
-      "Cupo de recordatorios ampliado",
-      "Saldo adicional de mensajes cuando el cupo no alcanza",
-    ],
+    summary: "Para clínicas de hasta 5 personas que quieren avisar por WhatsApp.",
+    quota: { whatsapp: 300, email: 2500 },
+    maxUsers: 5,
+    maxAppointmentsPerMonth: 500,
+    includes: ["Todo lo del plan Free"],
     featured: true,
+  },
+  {
+    code: "pro",
+    name: "Pro",
+    summary: "Para clínicas grandes, con varios sillones y agenda llena todo el día.",
+    quota: { whatsapp: 800, email: 6000 },
+    maxUsers: 15,
+    maxAppointmentsPerMonth: null,
+    includes: ["Todo lo del plan Standard"],
   },
 ];
 
 /**
- * Estado de los cobros. Los pagos en línea con la pasarela todavía están en
- * implementación: hasta que estén, el alta y el cambio de plan se coordinan
- * por WhatsApp. Este aviso y la cláusula de pagos de los términos
- * (`src/lib/legal.ts`) tienen que decir lo mismo.
+ * Cómo se paga. Este aviso, la pregunta frecuente de pagos y la cláusula
+ * "Cómo se paga" de los términos (`src/lib/legal.ts`) tienen que decir lo
+ * mismo: hoy, checkout de SolvorX con transferencia y confirmación manual.
  */
 export const dentuxBillingNotice =
-  "Estamos habilitando los pagos en línea. Mientras tanto, el alta y el cambio de plan se coordinan por WhatsApp y los precios vigentes te los pasamos en esa conversación.";
+  "Los planes se contratan desde el panel de DentuX y se pagan en el checkout de SolvorX, hoy por transferencia bancaria. El precio vigente lo ves antes de confirmar, y el plan se activa cuando se confirma la transferencia.";
 
 export const dentuxFaq: FaqItem[] = [
   {
@@ -147,17 +163,17 @@ export const dentuxFaq: FaqItem[] = [
   {
     question: "¿Cómo recibe el paciente su recordatorio?",
     answer:
-      "Por correo electrónico o SMS antes de la cita, con un enlace de un solo uso para confirmar, reprogramar o cancelar sin crearse una cuenta.",
+      "Por WhatsApp, si aceptó recibirlos por ahí, o por correo electrónico. Desde el mismo aviso confirma o dice que no puede ir, sin crearse una cuenta.",
   },
   {
     question: "¿Puedo probar DentuX sin pagar?",
     answer:
-      "Sí. El plan <b>Free</b> incluye agenda, pacientes, portal del paciente y un cupo mensual de recordatorios, sin costo.",
+      "Sí. El plan <b>Free</b> incluye agenda, pacientes, portal del paciente y un cupo mensual de avisos por correo electrónico, sin costo.",
   },
   {
     question: "¿Cómo se paga DentuX?",
     answer:
-      "Estamos habilitando los pagos en línea con una pasarela local. Hasta que estén disponibles, el alta y el cambio de plan se coordinan por WhatsApp.",
+      "Desde el panel de DentuX elegís el plan y lo pagás en el checkout de SolvorX, hoy por transferencia bancaria. El plan se activa cuando confirmamos la transferencia, y la baja la pedís desde tu cuenta de SolvorX cuando quieras.",
   },
   {
     question: "¿De quién son los datos de mis pacientes?",

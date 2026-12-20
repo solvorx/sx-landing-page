@@ -11,8 +11,8 @@
  * - Límites de cada plan de DentuX: salen de `dentuxPlans` (`lib/dentux.ts`),
  *   que a su vez espeja `billing.plan` de `sx-dentux-service`.
  * - Plazos de la suscripción (`subscriptionPolicy`): son la política del
- *   proyecto de pago `dentux` en `sx-payment-service` (`PaymentProject`:
- *   gracia, mora, anticipación del cobro y aviso de suba de precio).
+ *   comercio `dentux` en VorPay (`sx-vorpay-service`): gracia, mora,
+ *   anticipación del cobro y aviso de suba de precio.
  * - Medios de pago: hoy solo transferencia con confirmación manual. Cuando
  *   Pagopar quede habilitado para servicios virtuales, sumarlo a
  *   las cláusulas de medios de pago de los dos documentos y revisar la de
@@ -137,7 +137,7 @@ const applicableLaw = (subject: string): LegalBlock[] => [
 ];
 
 /**
- * Política de suscripción del proyecto de pago `dentux` en sx-payment. Se
+ * Política de suscripción del comercio `dentux` en VorPay. Se
  * copia a cada suscripción al darse de alta, así que bajar un plazo allá no
  * alcanza a quien ya estaba suscripto: acá se publica el valor vigente para
  * las altas nuevas.
@@ -157,7 +157,17 @@ const planLimits: string[] = dentuxPlans.map((plan) => {
     plan.maxUsers === 1
       ? "1 usuario con acceso"
       : `hasta ${plan.maxUsers} usuarios con acceso`;
-  return `<b>${plan.name}:</b> ${users}, hasta ${formatNumber(plan.maxAppointmentsPerMonth)} turnos por mes y ${formatNumber(plan.quota.email)} recordatorios por correo electrónico por ciclo.`;
+  const appointments =
+    plan.maxAppointmentsPerMonth === null
+      ? "turnos sin tope"
+      : `hasta ${formatNumber(plan.maxAppointmentsPerMonth)} turnos por mes`;
+  const email = `${formatNumber(plan.quota.email)} avisos por correo electrónico por ciclo`;
+  // Un plan con WhatsApp en 0 no lo incluye: se dice, para que no parezca un olvido.
+  const notices =
+    plan.quota.whatsapp > 0
+      ? `, ${formatNumber(plan.quota.whatsapp)} avisos por WhatsApp y ${email}`
+      : ` y ${email}, sin avisos por WhatsApp incluidos`;
+  return `<b>${plan.name}:</b> ${users}, ${appointments}${notices}.`;
 });
 
 const contactSection = (subject: string): LegalSection => ({
@@ -177,7 +187,7 @@ export const solvorxTerms: LegalDocument = {
   title: "Términos y condiciones",
   description: `Términos y condiciones de uso del sitio y de contratación de los servicios de ${siteConfig.name} en Paraguay.`,
   summary: `Estas condiciones regulan el uso de este sitio y la contratación de los servicios de ${siteConfig.name}. Están escritas en lenguaje simple a propósito: si algo no queda claro, preguntanos antes de contratar.`,
-  updatedAt: "2026-12-19",
+  updatedAt: "2026-12-20",
   sections: [
     {
       id: "quienes-somos",
@@ -260,7 +270,7 @@ export const solvorxTerms: LegalDocument = {
           `${siteConfig.name} opera un checkout propio para cobrar sus productos. Antes de confirmar, el checkout muestra quién cobra, el concepto, el importe y la moneda. El pago queda registrado recién cuando se confirma en el checkout: abrir el enlace no genera ningún cargo.`,
         ),
         list([
-          `Para pagar hace falta una cuenta de ${siteConfig.name}. Quien paga puede ser una persona distinta de quien recibe el servicio —por ejemplo, el contador de una clínica—.`,
+          "Se paga desde el enlace, sin iniciar sesión. Quien paga puede ser una persona distinta de quien recibe el servicio —por ejemplo, el contador de una clínica—.",
           "Cada enlace de pago tiene un vencimiento que se informa en la misma pantalla. Vencido, hay que iniciar la compra de nuevo.",
           "<b>Medios de pago habilitados hoy:</b> transferencia bancaria. El checkout muestra los datos de la cuenta, y el pago se confirma de forma manual al verificar la acreditación, en días hábiles. Hasta esa confirmación, lo comprado no se activa.",
           `Cuando se habiliten pagos con tarjeta u otros medios en línea, los procesará una procesadora de pagos habilitada en Paraguay, bajo sus propias condiciones. ${siteConfig.name} no es una entidad financiera ni una procesadora de pagos, y no recibe ni almacena los datos de tarjetas.`,
@@ -413,7 +423,7 @@ export const dentuxTerms: LegalDocument = {
   title: `Términos y condiciones de ${dentuxConfig.name}`,
   description: `Condiciones de uso y contratación de ${dentuxConfig.name}, el software de gestión para clínicas odontológicas de ${siteConfig.name}.`,
   summary: `Estas condiciones regulan el uso de ${dentuxConfig.name}, el servicio de gestión odontológica de ${siteConfig.name}. Complementan los <a href="${solvorxTerms.path}">términos generales de ${siteConfig.name}</a>; ante una diferencia, manda este documento.`,
-  updatedAt: "2026-12-19",
+  updatedAt: "2026-12-20",
   sections: [
     {
       id: "partes",
@@ -449,7 +459,7 @@ export const dentuxTerms: LegalDocument = {
         list([
           "Cada usuario es responsable de su credencial y no debe compartirla.",
           "La organización debe dar de baja el acceso de quien deje de formar parte del equipo.",
-          "Los accesos del paciente son enlaces de un solo uso enviados a su contacto verificado: no crean una cuenta ni requieren contraseña.",
+          `El paciente puede pedir un turno y responder a los avisos sin crear una cuenta, con enlaces que le llegan a su contacto. Para ver sus turnos en el portal, inicia sesión con una cuenta de ${siteConfig.name}.`,
           "Cualquier actividad realizada desde un acceso de la organización se considera hecha por ella.",
         ]),
         p(
@@ -472,7 +482,10 @@ export const dentuxTerms: LegalDocument = {
           "<b>Turnos por mes.</b> Se cuentan por mes calendario, según la fecha del turno. Una serie de turnos recurrentes cuenta como un solo turno. Alcanzado el tope, no se pueden agendar turnos nuevos para ese mes —ni desde el panel ni desde el portal del paciente—, y los ya agendados siguen igual.",
         ),
         p(
-          "<b>Recordatorios.</b> Hoy se envían por correo electrónico. El cupo de cada plan se renueva al inicio de cada ciclo y lo no consumido no se acumula. Agotados el cupo y el saldo de mensajes comprado, los recordatorios automáticos dejan de enviarse hasta el ciclo siguiente o hasta que se compre saldo; el resto del servicio sigue funcionando con normalidad.",
+          "<b>Avisos.</b> Los avisos al paciente —como los recordatorios, los pedidos de confirmación y los cambios de fecha— salen por WhatsApp si aceptó recibirlos por ese medio y, si no, por correo electrónico. Los que reciben los profesionales, sus asistentes y la organización salen por correo electrónico. Cada aviso descuenta uno del cupo de su canal, por cada destinatario. Sin cupo ni saldo de WhatsApp, el aviso sale por correo electrónico si el paciente tiene uno cargado.",
+        ),
+        p(
+          "<b>Cupo de avisos.</b> Se renueva al inicio de cada ciclo y lo no consumido no se acumula. Agotados el cupo y el saldo de mensajes comprado, los avisos dejan de enviarse hasta el ciclo siguiente o hasta que se compre saldo; el resto del servicio sigue funcionando con normalidad.",
         ),
       ],
     },
@@ -481,7 +494,7 @@ export const dentuxTerms: LegalDocument = {
       title: "5. Saldo de mensajes",
       blocks: [
         p(
-          "Además del cupo del plan, la organización puede comprar packs de mensajes de recordatorio con cualquier plan, incluido el gratuito. Cada pack es un pago único, no una suscripción:",
+          "Además del cupo del plan, la organización puede comprar packs de mensajes con cualquier plan, incluido el gratuito. Cada pack es de un solo canal, WhatsApp o correo electrónico, y es un pago único, no una suscripción:",
         ),
         list([
           "El saldo comprado se acredita cuando se confirma el pago.",
@@ -514,7 +527,7 @@ export const dentuxTerms: LegalDocument = {
           `Los planes y los packs se contratan desde el panel de ${dentuxConfig.name} y se pagan en el checkout de ${siteConfig.name}, que se rige por la cláusula de <a href="${solvorxTerms.path}#pagos-en-linea">pagos en línea</a> de los términos generales:`,
         ),
         list([
-          `Para pagar hace falta una cuenta de ${siteConfig.name}. Quien paga puede ser una persona distinta de la organización que recibe el plan.`,
+          "Se paga desde el enlace, sin iniciar sesión. Quien paga puede ser una persona distinta de la organización que recibe el plan.",
           "Abrir el enlace de pago no genera ningún cargo: la compra queda registrada al confirmarla en el checkout. Cada enlace tiene un vencimiento que se muestra en la misma pantalla.",
           "<b>Medio de pago habilitado hoy:</b> transferencia bancaria, con confirmación manual al verificar la acreditación, en días hábiles. Hasta esa confirmación, ni el plan ni el saldo se activan.",
           "Cuando se habiliten pagos con tarjeta u otros medios en línea, los informaremos en el checkout y en esta cláusula.",
@@ -597,6 +610,9 @@ export const dentuxTerms: LegalDocument = {
       blocks: [
         p(
           "Los recordatorios se envían en nombre de la organización, a los contactos que ella cargó. Es responsabilidad de la organización que esos contactos sean correctos y que el paciente haya prestado su conformidad para recibirlos.",
+        ),
+        p(
+          "Por WhatsApp se le escribe solo a quien aceptó recibir mensajes de la organización por ese medio, y puede darse de baja cuando quiera.",
         ),
         p(
           "El envío depende de operadores y proveedores externos: no garantizamos la entrega ni el momento exacto de recepción de cada mensaje, ni respondemos por una cita perdida por una falla de entrega ajena a nuestro control.",

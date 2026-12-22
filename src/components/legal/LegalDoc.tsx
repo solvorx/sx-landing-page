@@ -115,18 +115,27 @@ export function LegalDoc({
                         dangerouslySetInnerHTML={{ __html: block.text }}
                       />
                     ) : block.type === "table" ? (
-                      /* El scroll horizontal queda dentro del bloque: en un
-                         teléfono la tabla se desliza sin mover la página. */
+                      /* En un teléfono cada fila es una ficha, con el nombre de
+                         la columna arriba de cada dato: así se lee entera sin
+                         scroll horizontal. Los `role` conservan la tabla para
+                         los lectores de pantalla, que la pierden con `block`. */
                       <div
                         key={i}
-                        className="overflow-x-auto rounded-xl border border-brand-ink/10"
+                        className="overflow-hidden rounded-xl border border-brand-ink/10"
                       >
-                        <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-                          <thead className="bg-brand-ink/[0.03]">
-                            <tr>
+                        <table
+                          role="table"
+                          className="block w-full border-collapse text-left text-sm md:table"
+                        >
+                          <thead
+                            role="rowgroup"
+                            className="sr-only bg-brand-ink/[0.03] md:not-sr-only md:table-header-group"
+                          >
+                            <tr role="row">
                               {block.head.map((cell) => (
                                 <th
                                   key={cell}
+                                  role="columnheader"
                                   scope="col"
                                   className="px-4 py-3 font-display text-xs font-semibold text-brand-ink"
                                 >
@@ -135,16 +144,19 @@ export function LegalDoc({
                               ))}
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody role="rowgroup" className="block md:table-row-group">
                             {block.rows.map((row) => (
                               <tr
                                 key={row.join("|")}
-                                className="border-t border-brand-ink/8 align-top"
+                                role="row"
+                                className="block space-y-2 border-t border-brand-ink/8 px-4 py-4 align-top first:border-t-0 md:table-row md:first:border-t"
                               >
                                 {row.map((cell, j) => (
                                   <td
                                     key={j}
-                                    className={`px-4 py-3 leading-relaxed text-brand-slate/70 ${linkStyles}`}
+                                    role="cell"
+                                    data-label={block.head[j]}
+                                    className={`block leading-relaxed wrap-anywhere text-brand-slate/70 before:block before:text-xs before:font-semibold before:text-brand-ink before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:hidden ${linkStyles}`}
                                     dangerouslySetInnerHTML={{ __html: cell }}
                                   />
                                 ))}

@@ -743,7 +743,7 @@ export const dentuxTerms: LegalDocument = {
           "Un dueño puede dar de baja la organización desde la configuración. Antes de confirmar, ahí mismo puede descargar sus pacientes y sus turnos.",
         ),
         list([
-          "Se cancelan los turnos futuros y se avisa a los pacientes que los tenían, si tienen correo o WhatsApp habilitado. A quién no se le puede avisar se muestra antes de confirmar.",
+          "Se cancelan los turnos futuros. A los pacientes que los tenían les avisa la organización, no nosotros: antes de confirmar se muestra quiénes son y cómo contactarlos.",
           "Nadie del equipo puede entrar.",
           "La suscripción termina en el momento, sin devolución del período en curso ni del saldo de mensajes.",
         ]),

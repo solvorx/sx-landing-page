@@ -6,7 +6,7 @@ pedido, como dice la Política de Privacidad (`/privacidad#derechos`).
 
 - **Responsable:** la persona titular del prestador (`legalEntity` en `src/lib/legal.ts`).
 - **Canales de entrada:** WhatsApp y el correo de `legalEntity`. Un pedido que llegue por otro lado se registra igual.
-- **Última revisión:** 2026-11-23.
+- **Última revisión:** 2026-12-21.
 
 ## Lo que la persona ya puede hacer sola (Mi cuenta)
 
@@ -14,7 +14,7 @@ pedido, como dice la Política de Privacidad (`/privacidad#derechos`).
 |---|---|
 | Acceso y portabilidad | Perfil → Descargar mis datos (JSON) |
 | Rectificación | Perfil (nombre, usuario, correo, teléfono) |
-| Supresión | Seguridad → Eliminar tu cuenta |
+| Supresión | Seguridad → Eliminar mi cuenta. Tiene 30 días para recuperarla iniciando sesión |
 | Retiro del consentimiento | Comunicaciones (novedades) y Apps conectadas (apps de terceros) |
 | Seguridad | Sesiones, Actividad de seguridad, cambio de contraseña |
 
@@ -34,14 +34,47 @@ ella siguiendo los pasos de abajo.
    - **Acceso o portabilidad:** se genera la exportación con el mismo servicio de Mi cuenta
      (`PersonalDataService.exportForUser`) y se envía al correo verificado.
    - **Rectificación:** se corrige en la consola o en la base, y se deja constancia.
-   - **Supresión:** el mismo cierre que hace Mi cuenta (`PersonalDataService.closeAccount`). Antes, dar de baja las
-     suscripciones. Si la persona es parte del staff, primero se la quita de la plataforma.
+   - **Supresión:** lo mejor es que recupere el acceso (Recuperar contraseña) y la pida ella desde Mi cuenta. Si no puede,
+     se deja el pedido hecho como se explica en «Eliminar una cuenta a mano».
    - **Oposición o retiro del consentimiento:** se cambian sus preferencias o se revoca la app.
-   - **Avisar a los proyectos que guardan una copia** (hoy, la sincronización de usuarios de DentuX), hasta que eso
-     sea automático.
 5. **Responder** por el mismo canal, dentro de los 30 días: qué se hizo, o por qué no (por ejemplo, datos que la ley
    obliga a conservar), y que puede reclamar ante la Agencia Nacional de Protección de Datos Personales.
 6. **Cerrar** el registro con la fecha de respuesta.
+
+## Eliminar una cuenta a mano
+
+Solo si la persona no puede entrar y ya se verificó su identidad. No se borra nada a mano: se deja el pedido en la base de
+SolvorX y el job diario (`sx-management-process-account-deletions`) hace lo mismo que cuando lo pide ella. Anonimiza su copia
+en DentuX y en VorPay, y después la cuenta en SolvorX.
+
+1. **Antes:** si es la única dueña de una clínica o de un comercio, hay que transferirlo o darlo de baja, igual que en Mi
+   cuenta. Si es parte del equipo de SolvorX, primero se la quita de la plataforma. Si no, el job no la elimina.
+2. **Elegir la fecha:** hasta 20 días después del pedido. El plazo publicado es de 30, y así queda margen si el job tiene que
+   reintentar.
+3. **Correr esto** en la base de SolvorX, con `psql` y reemplazando el código y la fecha:
+
+   ```sql
+   \set codigo 'usr_…'
+   \set fecha '2027-01-10'
+   BEGIN;
+   UPDATE "user"."user" SET status = 'pending_deletion' WHERE code = :'codigo' AND status = 'enabled';
+   INSERT INTO "user".account_deletion (code, user_id, scheduled_for)
+     SELECT gen_random_uuid(), id, (:'fecha' || ' 23:59:59.999-03')::timestamptz AT TIME ZONE 'UTC'
+     FROM "user"."user" WHERE code = :'codigo' AND status = 'pending_deletion';
+   UPDATE auth.session SET revoked_at = now() AT TIME ZONE 'UTC'
+     WHERE revoked_at IS NULL AND user_id = (SELECT id FROM "user"."user" WHERE code = :'codigo');
+   UPDATE auth.refresh_token SET revoked_at = now() AT TIME ZONE 'UTC'
+     WHERE revoked_at IS NULL AND user_id = (SELECT id FROM "user"."user" WHERE code = :'codigo');
+   UPDATE auth.sso_session SET revoked_at = now() AT TIME ZONE 'UTC'
+     WHERE revoked_at IS NULL AND user_id = (SELECT id FROM "user"."user" WHERE code = :'codigo');
+   COMMIT;
+   ```
+
+   El primer `UPDATE` y el `INSERT` tienen que decir 1. Si el pedido ya existía, da error y no cambia nada.
+4. **Avisarle la fecha** por el mismo canal: por este camino no le llega el correo automático. Hasta ese día la puede
+   recuperar iniciando sesión.
+5. **Al día siguiente de la fecha, confirmar** que `"user".account_deletion` dice `completed`. Si sigue en `pending`,
+   `last_error` dice qué la frena. Al tercer intento fallido llega un correo a `ERROR_ALERT_EMAIL`.
 
 ## Registro de pedidos
 

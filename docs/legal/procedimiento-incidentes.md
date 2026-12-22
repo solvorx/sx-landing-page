@@ -5,7 +5,7 @@ si corresponde, a los titulares) y lo que prometen la Política de Privacidad (`
 Acuerdo de encargo (`/encargo-de-datos#incidentes`: aviso al cliente en 48 horas).
 
 - **Responsable del procedimiento:** la persona titular del prestador (`legalEntity` en `src/lib/legal.ts`).
-- **Última revisión:** 2026-11-23. Revisar una vez por año y después de cada incidente.
+- **Última revisión:** 2026-12-21. Revisar una vez por año y después de cada incidente.
 
 ## Qué es un incidente
 
@@ -38,7 +38,7 @@ Ante la duda, se trata como incidente y se descarta después.
 - **Credenciales:** rotar lo que esté expuesto.
   - `client_secret` desde la consola: Clientes OAuth → Rotar.
   - Claves de API desde la consola: Consumers → Claves.
-  - Claves de proveedores: Upstash, Neon, MongoDB Atlas, Resend, Meta, Twilio.
+  - Claves de proveedores: Upstash, Neon, MongoDB Atlas, Resend, Meta.
   - `JWT_PRIVATE_KEY`, según `docs/RS256-MIGRATION.md` de sx-management-service.
 - **Endpoint o deploy:** volver a la revisión anterior de Cloud Run o Vercel.
 - **Bitácora:** abrir una entrada con qué se detectó, cuándo, quién lo detectó y qué se hizo, con hora.

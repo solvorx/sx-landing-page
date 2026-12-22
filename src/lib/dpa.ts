@@ -18,6 +18,7 @@ import {
   list,
   p,
   table,
+  vorpayLinks,
 } from "@/lib/legal";
 import { subprocessors } from "@/lib/privacy";
 import { siteConfig } from "@/lib/site";
@@ -32,15 +33,20 @@ const breachNoticeHours = 48;
 /** Aviso previo antes de sumar o cambiar un subencargado. */
 const subprocessorNoticeDays = 30;
 
-/** Días para devolver los datos al terminar, antes de borrarlos. */
+/**
+ * Días para devolver los datos al terminar, antes de borrarlos. Espejo de
+ * `ORGANIZATION_RETENTION_DAYS` de sx-dentux-service (30) y del plazo de un
+ * comercio dado de baja en sx-vorpay-service (90).
+ */
 const returnDays = 30;
+const vorpayReturnDays = 90;
 
 export const dataProcessingAgreement: LegalDocument = {
   path: legalPaths.dpa,
   title: "Acuerdo de encargo de tratamiento de datos",
   description: `Condiciones en las que ${siteConfig.name} trata datos personales por cuenta de sus clientes, conforme al art. 11 de la Ley N.º 7593/2025.`,
   summary: `Este acuerdo regula el tratamiento de datos personales que ${siteConfig.name} hace por cuenta de sus clientes cuando les presta un servicio. Forma parte de los <a href="${legalPaths.terms}">Términos y condiciones</a> y de las condiciones de cada producto, y se acepta junto con ellas.`,
-  updatedAt: "2026-11-23",
+  updatedAt: "2026-12-21",
   sections: [
     {
       id: "partes",
@@ -163,6 +169,9 @@ export const dataProcessingAgreement: LegalDocument = {
         p(
           `Al terminar el servicio, el cliente puede pedir una copia completa de sus datos en un formato de uso común dentro de los ${returnDays} días corridos siguientes. Vencido ese plazo, ${siteConfig.name} borra los datos —incluidas las copias— o los anonimiza, salvo los que una ley le obligue a conservar, que quedan bloqueados y sin otro uso.`,
         ),
+        p(
+          `En VorPay ese plazo es de ${vorpayReturnDays} días corridos, como dicen <a href="${vorpayLinks.terms}" target="_blank" rel="noreferrer noopener">sus términos y condiciones</a>, que incluyen su propio encargo de tratamiento.`,
+        ),
       ],
     },
     {
@@ -170,7 +179,7 @@ export const dataProcessingAgreement: LegalDocument = {
       title: "10. Transferencias internacionales",
       blocks: [
         p(
-          "Algunos subencargados almacenan o procesan los datos en Estados Unidos y en Brasil. Esas transferencias se hacen con las garantías del art. 19 de la Ley N.º 7593/2025: cláusulas contractuales de protección de datos con cada proveedor.",
+          "Los subencargados guardan los datos en São Paulo, Brasil, salvo WhatsApp, que Meta procesa en Estados Unidos. Algunos son empresas de otros países y pueden acceder a los datos desde allá para mantener el servicio. Esas transferencias se hacen con las garantías del art. 19 de la Ley N.º 7593/2025: cláusulas contractuales de protección de datos con cada proveedor.",
         ),
       ],
     },

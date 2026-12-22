@@ -1,15 +1,16 @@
 /**
  * Política de Privacidad y Política de Cookies — BASE para revisión legal.
  *
- * Redactadas contra lo que el código hace HOY (sx-management-service,
- * sx-identity-web, sx-account-web, sx-console-web, sx-payment) y siguiendo el
- * contenido mínimo del art. 27 de la Ley N.º 7593/2025. Cada dato de acá tiene
- * que seguir siendo verdad: si cambia un proveedor, una región, una cookie o un
- * plazo de conservación, se cambia acá y se mueve `updatedAt`.
+ * Redactadas contra lo que hace el código (sx-management-service,
+ * sx-identity-web, sx-account-web, sx-console-web, DentuX y el checkout de
+ * VorPay) y siguiendo el contenido mínimo del art. 27 de la Ley N.º 7593/2025.
+ * Cada dato de acá tiene que seguir siendo verdad: si cambia un proveedor, una
+ * región, una cookie o un plazo de conservación, se cambia acá y se mueve
+ * `updatedAt`.
  *
- * ⚠️ Antes de publicar, los plazos marcados con `pending` en `retention` tienen
- * que estar implementados (hoy no lo están) y las regiones `pending` de
- * `subprocessors`, confirmadas. Ver "Pendiente antes de publicar" en AGENTS.md.
+ * ⚠️ Los plazos marcados con `pending` en `retention` están en el código de
+ * SX-73 pero todavía no en prod: se publica recién cuando lo estén. Ver
+ * "Pendiente antes de publicar" en AGENTS.md.
  */
 
 import {
@@ -21,30 +22,38 @@ import {
   minimumAge,
   p,
   table,
+  vorpayLinks,
   whatsappLink,
 } from "@/lib/legal";
 import { siteConfig } from "@/lib/site";
 
 /** Fecha de la última revisión de los dos documentos de este archivo. */
-const updatedAt = "2026-11-23";
+const updatedAt = "2026-12-21";
 
 /** URL pública de la cuenta de SolvorX (sx-account-web). */
 const accountUrl = "https://account.solvorx.com";
 
+const vorpayPrivacyLink = (text: string) =>
+  `<a href="${vorpayLinks.privacy}" target="_blank" rel="noreferrer noopener">${text}</a>`;
+
 /**
  * Proveedores que tratan datos por cuenta de SolvorX (subencargados) y dónde.
- * `pending: true` = región sin confirmar en la consola del proveedor.
+ *
+ * Las regiones se confirmaron en diciembre de 2026: Cloud Run en
+ * `southamerica-east1`, Neon, Upstash y Resend en `sa-east-1`, MongoDB Atlas en
+ * GCP `southamerica-east1` y las webs de Vercel en `gru1`. SolvorX, DentuX y
+ * VorPay comparten MongoDB y Upstash. Los SMS están apagados (Twilio no se usa):
+ * si vuelven, Twilio vuelve a esta lista antes de mandar el primero.
  */
 export const subprocessors: {
   name: string;
   purpose: string;
   region: string;
-  pending?: boolean;
 }[] = [
   {
     name: "Vercel Inc.",
-    purpose: "Alojamiento de los sitios y de las aplicaciones web (inicio de sesión, cuenta, consola)",
-    region: "Estados Unidos",
+    purpose: "Alojamiento de los sitios y de las aplicaciones web",
+    region: "Brasil (São Paulo)",
   },
   {
     name: "Google Cloud (Google LLC)",
@@ -59,28 +68,21 @@ export const subprocessors: {
   {
     name: "MongoDB Inc. (MongoDB Atlas)",
     purpose: "Registros técnicos de uso",
-    region: "A confirmar",
-    pending: true,
+    region: "Brasil (São Paulo)",
   },
   {
     name: "Upstash Inc.",
     purpose: "Caché y sesiones",
-    region: "A confirmar",
-    pending: true,
+    region: "Brasil (São Paulo)",
   },
   {
     name: "Resend Inc.",
     purpose: "Envío de correos electrónicos",
-    region: "Estados Unidos",
+    region: "Brasil (São Paulo)",
   },
   {
     name: "Meta Platforms Inc. (WhatsApp Business)",
     purpose: "Atención por WhatsApp y envío de códigos y avisos por WhatsApp",
-    region: "Estados Unidos",
-  },
-  {
-    name: "Twilio Inc.",
-    purpose: "Envío de SMS",
     region: "Estados Unidos",
   },
 ];
@@ -88,26 +90,27 @@ export const subprocessors: {
 /**
  * Cuánto se guarda cada cosa. Espejo de los plazos de sx-management-service
  * (`PersonalDataService`, `SecurityEventService`, `ActionTokenService`).
- * `pending` = el plazo publicado todavía NO es el que aplica prod:
+ * `pending` = el plazo publicado todavía NO es el que aplica prod. Los cumple
+ * la rama `feat/SX-73/legals`; se saca la marca al terminar el pase:
  *
- * - Cuenta, sesiones, códigos, auditoría y eventos de seguridad: implementados
- *   en la rama `feat/SX-73/legals` (eliminación con anonimización y el job
- *   `POST /v1/external/job/purge-personal-data`). Valen cuando se despliegue y
- *   se programe ese job en Cloud Scheduler (una vez por día).
- * - Registros técnicos: el TTL de `request_trace` en prod es de ~2,85 años
- *   (decisión pendiente).
- * - Constancias: al eliminar la cuenta quedan atadas a la cuenta anonimizada,
- *   sin plazo de borrado. Falta la purga a los 5 años.
+ * - Cuenta: 30 días para recuperarla y después el job
+ *   `POST /v1/external/job/process-account-deletions` la anonimiza en DentuX, en
+ *   VorPay y en SolvorX.
+ * - Sesiones, códigos, auditoría, eventos de seguridad y constancias: el job
+ *   `POST /v1/external/job/purge-personal-data`. Los dos, una vez por día en
+ *   Cloud Scheduler.
+ * - Registros técnicos: el índice TTL de `request_trace`, que en prod todavía
+ *   es de ~2,85 años (`deploy/SX-73.registros.js` lo pasa a 30 días).
  */
 export const retention: { data: string; period: string; pending?: boolean }[] = [
   {
-    data: "Datos de la cuenta: nombre, correo, teléfono, usuario y foto",
-    period: "Mientras la cuenta esté activa. Al eliminarla desde Mi cuenta, se anonimizan en el momento; si la pedís por WhatsApp o correo, dentro de los 30 días corridos.",
+    data: "Datos de la cuenta: nombre, correo, teléfono, usuario y foto, y la copia que guardan DentuX y VorPay",
+    period: "Mientras la cuenta esté activa. Si pedís eliminarla, treinta (30) días corridos por si la querés recuperar; después se anonimizan. Si la pedís por WhatsApp o correo, dentro de los 30 días corridos.",
     pending: true,
   },
   {
     data: "Contraseña (solo su versión cifrada, nunca el texto)",
-    period: "Hasta que la cambies o elimines la cuenta.",
+    period: "Hasta que la cambies o termine la eliminación de tu cuenta.",
   },
   {
     data: "Sesiones y dispositivos: dirección IP, navegador y dispositivo",
@@ -116,7 +119,7 @@ export const retention: { data: string; period: string; pending?: boolean }[] = 
   },
   {
     data: "Códigos y enlaces de un solo uso (verificación, recuperación, invitaciones)",
-    period: "Vencen entre 10 minutos y 7 días después de emitidos; se borran a los 7 días de vencidos o usados.",
+    period: "Vencen entre 10 minutos y 7 días después de emitidos; se borran dentro del día siguiente a su vencimiento.",
     pending: true,
   },
   {
@@ -135,7 +138,7 @@ export const retention: { data: string; period: string; pending?: boolean }[] = 
     pending: true,
   },
   {
-    data: "Mensajes enviados y recibidos por la plataforma (correo, WhatsApp, SMS)",
+    data: "Mensajes enviados y recibidos por la plataforma (correo y WhatsApp)",
     period: "30 días.",
   },
   {
@@ -153,7 +156,10 @@ export const retention: { data: string; period: string; pending?: boolean }[] = 
   },
 ];
 
-/** Cookies que ponen el sitio y las aplicaciones. La landing no pone ninguna. */
+/**
+ * Cookies que ponen las aplicaciones de SolvorX y DentuX. La landing no pone
+ * ninguna, y las de VorPay las cuenta su propia política de privacidad.
+ */
 export const cookies: {
   name: string;
   where: string;
@@ -183,6 +189,13 @@ export const cookies: {
     kind: "Necesaria",
   },
   {
+    name: "sx_account_deletion",
+    where: "Mi cuenta",
+    purpose: "Mostrarte, al pedir la eliminación de tu cuenta, la fecha en que se elimina",
+    duration: "10 minutos",
+    kind: "Necesaria",
+  },
+  {
     name: "__Host-sx_console_session",
     where: "Consola interna (solo personal de SolvorX)",
     purpose: "Mantener abierta la sesión en la consola",
@@ -200,6 +213,69 @@ export const cookies: {
     name: "sx_theme",
     where: "Mi cuenta y consola interna",
     purpose: "Recordar si elegiste el tema claro u oscuro",
+    duration: "1 año",
+    kind: "Preferencia",
+  },
+  {
+    name: "__Host-dentux_org_session",
+    where: "DentuX",
+    purpose: "Mantener abierta tu sesión en DentuX",
+    duration: "30 días",
+    kind: "Necesaria",
+  },
+  {
+    name: "dentux_bff_txn",
+    where: "DentuX",
+    purpose: "Proteger el inicio de sesión mientras se completa",
+    duration: "10 minutos",
+    kind: "Necesaria",
+  },
+  {
+    name: "dentux_org",
+    where: "DentuX",
+    purpose: "Recordar en qué clínica estás trabajando",
+    duration: "30 días",
+    kind: "Necesaria",
+  },
+  {
+    name: "dentux_theme",
+    where: "DentuX",
+    purpose: "Recordar si elegiste el tema claro u oscuro",
+    duration: "1 año",
+    kind: "Preferencia",
+  },
+  {
+    name: "dentux_agenda_view",
+    where: "DentuX",
+    purpose: "Recordar cómo preferís ver la agenda",
+    duration: "1 año",
+    kind: "Preferencia",
+  },
+  {
+    name: "__Host-dentux_patient_auth",
+    where: "Portal del paciente de DentuX",
+    purpose: "Mantener abierta tu sesión en el portal",
+    duration: "30 días",
+    kind: "Necesaria",
+  },
+  {
+    name: "dentux_patient_bff_txn",
+    where: "Portal del paciente de DentuX",
+    purpose: "Proteger el inicio de sesión mientras se completa",
+    duration: "10 minutos",
+    kind: "Necesaria",
+  },
+  {
+    name: "dentux_patient_theme",
+    where: "Portal del paciente de DentuX",
+    purpose: "Recordar si elegiste el tema claro u oscuro",
+    duration: "1 año",
+    kind: "Preferencia",
+  },
+  {
+    name: "dx_wa_notices_min",
+    where: "Portal del paciente de DentuX",
+    purpose: "Recordar que minimizaste el aviso de WhatsApp",
     duration: "1 año",
     kind: "Preferencia",
   },
@@ -240,6 +316,9 @@ export const privacyPolicy: LegalDocument = {
         ]),
         p(
           `<b>Cuando tratamos datos por cuenta de un cliente</b> —por ejemplo, los pacientes que una clínica carga en DentuX— el responsable es ese cliente, y ${siteConfig.name} actúa como encargado del tratamiento, según el <a href="${legalPaths.dpa}">Acuerdo de encargo de tratamiento de datos</a>. Para ejercer tus derechos sobre esos datos, dirigite al cliente; si nos escribís a nosotros, le trasladamos el pedido.`,
+        ),
+        p(
+          `<b>VorPay</b>, nuestra herramienta de cobranza, tiene además su ${vorpayPrivacyLink("propia política de privacidad")}, que cuenta cómo trata los datos de los comercios y de sus clientes.`,
         ),
       ],
     },
@@ -312,7 +391,7 @@ export const privacyPolicy: LegalDocument = {
       title: `5. Iniciar sesión con ${siteConfig.name}`,
       blocks: [
         p(
-          `Tu cuenta de ${siteConfig.name} sirve para entrar a varias aplicaciones. Cuando entrás a una, la pantalla de inicio de sesión te muestra qué aplicación es y qué datos va a recibir —por ejemplo, tu nombre y tu correo—. Solo le compartimos esos datos.`,
+          `Tu cuenta de ${siteConfig.name} sirve para entrar a varias aplicaciones. Cuando entrás a una, la pantalla de inicio de sesión te muestra qué aplicación es y qué datos va a recibir —por ejemplo, tu nombre y tu correo—. Solo le compartimos esos datos. DentuX y VorPay guardan una copia de los que reciben, para mostrarte dentro de tu clínica o de tu comercio.`,
         ),
         p(
           `<b>Si la aplicación es de un tercero</b>, antes de compartir nada te mostramos quién es, qué datos va a recibir y los enlaces a su política de privacidad, y te pedimos que lo autorices. Si no lo autorizás, no recibe nada. Ese tercero trata los datos que recibe bajo su propia política y es responsable de ellos.`,
@@ -343,7 +422,7 @@ export const privacyPolicy: LegalDocument = {
       title: "7. Transferencias internacionales",
       blocks: [
         p(
-          "Varios de esos proveedores almacenan o procesan los datos fuera de Paraguay, en Estados Unidos y en Brasil. Esas transferencias se hacen con las garantías que exige el art. 19 de la Ley N.º 7593/2025: los contratos con cada proveedor incluyen cláusulas de protección de datos y medidas de seguridad equivalentes a las de esta política.",
+          "Esos proveedores guardan los datos en São Paulo, Brasil, salvo WhatsApp, que Meta procesa en Estados Unidos. Algunos son empresas de otros países y pueden acceder a los datos desde allá para mantener el servicio. Esas transferencias se hacen con las garantías que exige el art. 19 de la Ley N.º 7593/2025: los contratos con cada proveedor incluyen cláusulas de protección de datos y medidas de seguridad equivalentes a las de esta política.",
         ),
       ],
     },
@@ -418,7 +497,7 @@ export const privacyPolicy: LegalDocument = {
       title: "12. Cookies",
       blocks: [
         p(
-          `Usamos solo cookies necesarias para que funcionen el inicio de sesión y la cuenta, y una de preferencia para recordar el tema visual. No usamos cookies de publicidad ni de analítica. El detalle está en la <a href="${legalPaths.cookies}">Política de Cookies</a>.`,
+          `Usamos solo cookies necesarias para que funcionen el inicio de sesión y la cuenta, y algunas de preferencia, como la que recuerda el tema claro u oscuro. No usamos cookies de publicidad ni de analítica. El detalle está en la <a href="${legalPaths.cookies}">Política de Cookies</a>.`,
         ),
       ],
     },
@@ -440,7 +519,7 @@ export const cookiePolicy: LegalDocument = {
   path: legalPaths.cookies,
   title: "Política de Cookies",
   description: `Qué cookies usan el sitio y las aplicaciones de ${siteConfig.name} y para qué.`,
-  summary: `Una cookie es un archivo pequeño que un sitio guarda en tu navegador. ${siteConfig.name} usa solo las necesarias para que funcionen el inicio de sesión y la cuenta, y una de preferencia. Complementa la <a href="${legalPaths.privacy}">Política de Privacidad</a>.`,
+  summary: `Una cookie es un archivo pequeño que un sitio guarda en tu navegador. ${siteConfig.name} usa solo las necesarias para que funcionen el inicio de sesión y sus aplicaciones, y algunas de preferencia. Complementa la <a href="${legalPaths.privacy}">Política de Privacidad</a>.`,
   updatedAt,
   sections: [
     {
@@ -453,6 +532,12 @@ export const cookiePolicy: LegalDocument = {
         ),
         p(
           "Este sitio web —la página de inicio y sus secciones informativas— no guarda ninguna cookie.",
+        ),
+        p(
+          `Las cookies de VorPay están en su ${vorpayPrivacyLink("política de privacidad")}.`,
+        ),
+        p(
+          "DentuX guarda además en tu navegador, sin usar cookies y sin que salga de ahí, algunas ayudas, como la lista de clínicas que abriste hace poco.",
         ),
       ],
     },
@@ -470,7 +555,7 @@ export const cookiePolicy: LegalDocument = {
       title: "3. Cómo controlarlas",
       blocks: [
         p(
-          "Podés borrar o bloquear las cookies desde la configuración de tu navegador. Si bloqueás las necesarias, no vas a poder iniciar sesión ni usar tu cuenta. Si borrás la de preferencia, el tema visual vuelve al predeterminado.",
+          "Podés borrar o bloquear las cookies desde la configuración de tu navegador. Si bloqueás las necesarias, no vas a poder iniciar sesión ni usar tu cuenta. Si borrás las de preferencia, cada aplicación vuelve a mostrarse como viene por defecto.",
         ),
         p(
           "Como solo usamos cookies necesarias y de preferencia, no te mostramos un aviso para aceptarlas. Si algún día sumamos otras, te vamos a pedir tu consentimiento antes de usarlas.",

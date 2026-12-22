@@ -100,28 +100,23 @@ publica la lista de precios (se ve en vivo en el panel y en el checkout).
   - si la Agencia Nacional de Protección de Datos ya funciona y si hace
     falta delegado de protección de datos (depende del decreto reglamentario
     de la Ley 7593).
-- **Que lo publicado sea verdad.** La Política de Privacidad describe el
-  sistema como queda con la rama `feat/SX-73/legals` desplegada. Antes de
-  publicarla:
-  - desplegar esa rama en sx-management-service (migraciones primero), identity,
-    account y console. Trae: límite de intentos del OTP, enmascarado de los
-    registros técnicos, `/userinfo` acotado a los scopes, aceptación con versión
-    y edad, consentimiento para apps de terceros, "Apps conectadas",
-    eliminación con anonimización, "Descargar mis datos", Comunicaciones,
-    Actividad de seguridad y los pies legales;
-  - programar en Cloud Scheduler (una vez por día) el job
-    `POST /v1/external/job/purge-personal-data` de sx-management-service: sin
-    él no se cumplen los plazos de sesiones, códigos, auditoría y eventos de
-    seguridad que publica `retention`;
-  - los plazos que siguen sin implementar: TTL de `request_trace` a 30 días en
-    prod, y la purga de las constancias a los 5 años de eliminada la cuenta;
-  - confirmar la región de MongoDB Atlas y de Upstash (`subprocessors`
-    marcados `pending`, que hoy se muestran como "A confirmar");
+- **Que lo publicado sea verdad.** Los textos describen el sistema como queda
+  con `feat/SX-73/legals` desplegada en VorPay, DentuX y SolvorX. Esta landing
+  se publica al final. Antes:
+  - los tres servicios y sus webs, con sus migraciones;
+  - los jobs diarios en Cloud Scheduler: `purge-personal-data` y
+    `process-account-deletions` de sx-management-service, y el de clínicas dadas
+    de baja de DentuX. Sin ellos no se cumplen los plazos de `retention`;
+  - `request_trace` a 30 días en prod (`deploy/SX-73.registros.js`);
+  - después, sacar los `pending` de `retention`;
   - confirmar que Neon hace respaldos (lo afirma el acuerdo de encargo).
 - **Versiones de los textos.** Las de `constant.legal` en
   sx-management-service tienen que ser el `updatedAt` de los Términos
   (`legal.ts`) y de la Privacidad (`privacy.ts`): si cambia un texto, cambia la
-  versión allá y todos lo vuelven a aceptar en su próximo login.
+  versión allá y todos lo vuelven a aceptar en su próximo login. Lo mismo con
+  los de DentuX (`dentuxTerms`) y `CURRENT_TERMS_VERSION` de
+  sx-dentux-service: se le piden a un dueño de cada clínica. Lo compara
+  `deploy/SX-73.versiones.js`, antes de mergear y después de publicar.
 - **Procedimientos internos** (`docs/legal/`): el de incidentes y el de pedidos
   de los titulares tienen que tener responsables con nombre antes de publicar.
 - **Decidir la modalidad de entrega** de la sección "Titularidad del software":

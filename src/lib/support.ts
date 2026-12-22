@@ -7,9 +7,10 @@
  *
  * La eliminación se hace desde Mi cuenta → Seguridad, que es lo que exigen
  * Google Play y Apple (5.1.1(v)): iniciarla dentro de la app. El pedido por
- * WhatsApp o correo queda para quien ya no puede entrar. Lo que se borra y lo
- * que se conserva es espejo de `PersonalDataService.closeAccount` en
- * sx-management-service.
+ * WhatsApp o correo queda para quien ya no puede entrar. Los 30 días para
+ * recuperarla son `constant.accountDeletion.graceDays` de sx-management-service, y lo
+ * que se borra y lo que se conserva es espejo de `PersonalDataService.closeAccount`
+ * de ese servicio y del `erase` de DentuX y de VorPay.
  */
 
 import {
@@ -22,7 +23,7 @@ import {
 } from "@/lib/legal";
 import { siteConfig } from "@/lib/site";
 
-const updatedAt = "2026-11-23";
+const updatedAt = "2026-12-21";
 
 /** Flujo de recuperación de contraseña de sx-identity-web. */
 const forgotPasswordUrl = "https://identity.solvorx.com/forgot-password";
@@ -42,7 +43,10 @@ export const accountDeletion: LegalDocument = {
       title: "1. Cómo pedirla",
       blocks: [
         p(
-          `<b>Desde tu cuenta:</b> entrá a <a href="${accountUrl}/security">Mi cuenta → Seguridad → Eliminar mi cuenta</a>, confirmá tu contraseña y escribí ELIMINAR. Se elimina en el momento.`,
+          `<b>Desde tu cuenta:</b> entrá a <a href="${accountUrl}/security/delete-account">Mi cuenta → Seguridad → Eliminar mi cuenta</a>. Primero te mostramos qué tenés en nuestras aplicaciones y qué hay que resolver antes; después confirmás tu contraseña y escribís ELIMINAR.`,
+        ),
+        p(
+          "<b>Tenés treinta (30) días corridos para arrepentirte.</b> Al confirmar cerramos todas tus sesiones y te mandamos un correo con la fecha en que se elimina la cuenta. Hasta ese día podés recuperarla: iniciá sesión y elegí Recuperar mi cuenta. Después la eliminación es definitiva.",
         ),
         p("<b>Si ya no podés entrar a tu cuenta:</b>"),
         list([
@@ -54,7 +58,7 @@ export const accountDeletion: LegalDocument = {
           "En ese caso confirmamos la eliminación por el mismo medio dentro de los treinta (30) días corridos siguientes a tu pedido.",
         ),
         p(
-          `Antes de eliminarla podés <a href="${accountUrl}/security">descargar una copia de tus datos</a> desde la misma pantalla.`,
+          `Antes de eliminarla podés descargar una copia de tus datos, en esa misma pantalla o en <a href="${accountUrl}/profile">Mi cuenta → Perfil → Descargar mis datos</a>.`,
         ),
       ],
     },
@@ -63,9 +67,12 @@ export const accountDeletion: LegalDocument = {
       title: "2. Antes de eliminarla",
       blocks: [
         list([
-          `La cuenta es una sola para todo el ecosistema: al eliminarla perdés el acceso a todas las aplicaciones a las que entrás con ella, como DentuX.`,
-          "Si pagás una suscripción, date de baja antes. Eliminar la cuenta no genera devoluciones por períodos ya pagados.",
-          "Si administrás una organización, pasale la administración a otra persona antes: la organización y sus datos no se borran con tu cuenta.",
+          `La cuenta es una sola para todo el ecosistema: al eliminarla perdés el acceso a todas las aplicaciones a las que entrás con ella, como DentuX y VorPay.`,
+          "<b>Si sos el único dueño de una clínica en DentuX:</b> transferila a otra persona o dala de baja. Desde Mi cuenta te llevamos a cada opción.",
+          "<b>Si sos el único Dueño de un comercio en VorPay:</b> transferilo o dalo de baja. Para darlo de baja, antes hay que cerrar los pagos pendientes, las suscripciones y los planes de cuotas.",
+          "<b>Si hay otros dueños, o sos parte de un equipo:</b> salís de él al eliminarse tu cuenta. La clínica o el comercio sigue funcionando.",
+          "<b>Si sos paciente:</b> tu ficha y tus turnos son de la clínica. Para eliminarlos, pedíselo a ella.",
+          "<b>Si pagás una suscripción:</b> eliminar la cuenta no genera devoluciones por períodos ya pagados.",
         ]),
       ],
     },
@@ -75,10 +82,12 @@ export const accountDeletion: LegalDocument = {
       blocks: [
         list([
           "Tu perfil: nombre, correo, teléfono, usuario y foto. La cuenta queda anonimizada y tu correo libre para registrarte de nuevo.",
-          "Tu contraseña y todas tus sesiones abiertas, en todas las aplicaciones, con su dirección IP y navegador.",
+          "La copia de tu perfil que guardan DentuX y VorPay: también se anonimiza.",
+          "Tu contraseña y todas tus sesiones, en todas las aplicaciones, con su dirección IP y navegador.",
           "Tus accesos y permisos en las aplicaciones y organizaciones, y las autorizaciones a aplicaciones de terceros.",
           "Los códigos y enlaces pendientes a tu nombre.",
         ]),
+        p("Todo esto se borra al terminar los 30 días, salvo las sesiones, que se cierran cuando confirmás."),
       ],
     },
     {
@@ -90,6 +99,7 @@ export const accountDeletion: LegalDocument = {
           "<b>Constancias de lo que aceptaste</b> (versión de los textos, edad declarada, autorizaciones y preferencias): hasta 5 años, solo como prueba.",
           "<b>Actividad de seguridad</b> (inicios de sesión y cambios de credenciales): hasta 12 meses, para investigar un acceso indebido.",
           "<b>Registro de acciones administrativas:</b> hasta 2 años, identificado solo por un código interno.",
+          "<b>Mensajes que te mandamos</b> por correo o WhatsApp: hasta 30 días.",
           "<b>Registros técnicos de uso:</b> hasta 30 días, con correos y teléfonos enmascarados; después se borran solos.",
         ]),
         p(

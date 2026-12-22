@@ -100,7 +100,7 @@ export const legalPaths = {
  * Edad mínima para tener una cuenta: la de la capacidad plena para contratar
  * (Ley N.º 2169/2003). No se admite la franja de 16 a 17 con autorización de
  * los padres: verificar esa autorización no es viable, y los pacientes de
- * DentuX entran con enlaces de un solo uso, sin cuenta. Espejo de
+ * DentuX pueden pedir un turno y responder los avisos con enlaces, sin cuenta. Espejo de
  * `constant.legal.minimumAge` en sx-management-service, que la exige al
  * registrarse y en cada aceptación de los textos.
  */
@@ -132,6 +132,12 @@ export const table = (head: string[], rows: string[][]): LegalBlock => ({
   head,
   rows,
 });
+
+/** Términos y privacidad de VorPay: viven en su propia landing (sx-vorpay-landing-page). */
+export const vorpayLinks = {
+  terms: "https://vorpay.solvorx.com/terminos",
+  privacy: "https://vorpay.solvorx.com/privacidad",
+} as const;
 
 /** Enlace a WhatsApp con el formato que usan todos los documentos. */
 export const whatsappLink = `<a href="${waLink}" target="_blank" rel="noreferrer noopener">WhatsApp al ${siteConfig.whatsapp}</a>`;
@@ -228,7 +234,7 @@ export const solvorxTerms: LegalDocument = {
   title: "Términos y condiciones",
   description: `Términos y condiciones de uso del sitio y de contratación de los servicios de ${siteConfig.name} en Paraguay.`,
   summary: `Estas condiciones regulan el uso de este sitio, de la cuenta de ${siteConfig.name} y la contratación de sus servicios. Están escritas en lenguaje simple a propósito: si algo no queda claro, preguntanos antes de contratar. Cómo tratamos tus datos está en la <a href="${legalPaths.privacy}">Política de Privacidad</a>.`,
-  updatedAt: "2026-12-20",
+  updatedAt: "2026-12-21",
   sections: [
     {
       id: "quienes-somos",
@@ -311,7 +317,7 @@ export const solvorxTerms: LegalDocument = {
       title: "7. Pagos en línea",
       blocks: [
         p(
-          `${siteConfig.name} opera un checkout propio para cobrar sus productos. Antes de confirmar, el checkout muestra quién cobra, el concepto, el importe y la moneda. El pago queda registrado recién cuando se confirma en el checkout: abrir el enlace no genera ningún cargo.`,
+          `${siteConfig.name} cobra sus productos con un checkout propio, el de VorPay. Antes de confirmar, el checkout muestra quién cobra, el concepto, el importe y la moneda. El pago queda registrado recién cuando se confirma en el checkout: abrir el enlace no genera ningún cargo.`,
         ),
         list([
           "Se paga desde el enlace, sin iniciar sesión. Quien paga puede ser una persona distinta de quien recibe el servicio —por ejemplo, el contador de una clínica—.",
@@ -340,8 +346,10 @@ export const solvorxTerms: LegalDocument = {
           "Cada persona es responsable de mantener su acceso bajo su control y de no compartirlo.",
           "Los datos de la cuenta deben ser verdaderos y mantenerse actualizados.",
           "Podemos suspender una cuenta usada para fraude, para suplantar a otra persona o para vulnerar la seguridad del servicio. Salvo que la urgencia lo impida, avisamos antes y explicamos el motivo.",
-          `Podés eliminar tu cuenta cuando quieras, siguiendo los pasos de <a href="${legalPaths.accountDeletion}">Eliminar mi cuenta</a>.`,
         ]),
+        p(
+          `Podés pedir la eliminación de tu cuenta cuando quieras, siguiendo los pasos de <a href="${legalPaths.accountDeletion}">Eliminar mi cuenta</a>. Si sos el único dueño de una organización o de un comercio en alguno de nuestros productos, antes tenés que transferirlo a otra persona o darlo de baja. Desde que confirmás tenés treinta (30) días corridos para recuperar la cuenta iniciando sesión; después la eliminación es definitiva.`,
+        ),
       ],
     },
     {
@@ -437,7 +445,7 @@ export const solvorxTerms: LegalDocument = {
       title: "15. Productos del ecosistema",
       blocks: [
         p(
-          `Además de los proyectos a medida, ofrecemos productos propios en modalidad de suscripción. <b>${dentuxConfig.name}</b>, nuestro software de gestión para clínicas odontológicas, se rige por sus propias condiciones: <a href="${dentuxConfig.termsPath}">términos y condiciones de ${dentuxConfig.name}</a>. En caso de contradicción entre ambos documentos, prevalecen las condiciones específicas del producto.`,
+          `Además de los proyectos a medida, ofrecemos productos propios en modalidad de suscripción. <b>${dentuxConfig.name}</b>, nuestro software de gestión para clínicas odontológicas, se rige por sus propias condiciones: <a href="${dentuxConfig.termsPath}">términos y condiciones de ${dentuxConfig.name}</a>. <b>VorPay</b>, nuestra herramienta de cobranza para comercios, se rige por los suyos: <a href="${vorpayLinks.terms}" target="_blank" rel="noreferrer noopener">términos y condiciones de VorPay</a>. En caso de contradicción con este documento, prevalecen las condiciones específicas del producto.`,
         ),
       ],
     },
@@ -473,12 +481,17 @@ export const solvorxTerms: LegalDocument = {
 
 /* ============================= DentuX ============================= */
 
+/**
+ * `updatedAt` es la versión que acepta cada clínica: tiene que ser igual a
+ * `CURRENT_TERMS_VERSION` de sx-dentux-service y publicarse junto con él.
+ * Moverla hace que DentuX se la pida a un dueño de cada clínica al entrar.
+ */
 export const dentuxTerms: LegalDocument = {
   path: dentuxConfig.termsPath,
   title: `Términos y condiciones de ${dentuxConfig.name}`,
   description: `Condiciones de uso y contratación de ${dentuxConfig.name}, el software de gestión para clínicas odontológicas de ${siteConfig.name}.`,
   summary: `Estas condiciones regulan el uso de ${dentuxConfig.name}, el servicio de gestión odontológica de ${siteConfig.name}. Complementan los <a href="${solvorxTerms.path}">términos generales de ${siteConfig.name}</a>; ante una diferencia, manda este documento.`,
-  updatedAt: "2026-12-20",
+  updatedAt: "2026-12-21",
   sections: [
     {
       id: "partes",
@@ -489,6 +502,9 @@ export const dentuxTerms: LegalDocument = {
         ),
         p(
           `Al crear una organización en ${dentuxConfig.name}, al usar el servicio o al confirmar una compra en el checkout, el cliente acepta estas condiciones en la versión publicada en ese momento. Quien acepta declara tener facultades para obligar a la organización que representa.`,
+        ),
+        p(
+          `Guardamos qué versión se aceptó, cuándo y quién la aceptó: al crear la organización, cuando una persona acepta ser su dueña y cuando se publica una versión nueva. Alcanza con que acepte uno de los dueños.`,
         ),
       ],
     },
@@ -517,6 +533,9 @@ export const dentuxTerms: LegalDocument = {
           `El paciente puede pedir un turno y responder a los avisos sin crear una cuenta, con enlaces que le llegan a su contacto. Para ver sus turnos en el portal, inicia sesión con una cuenta de ${siteConfig.name}.`,
           "Cualquier actividad realizada desde un acceso de la organización se considera hecha por ella.",
         ]),
+        p(
+          "<b>Dueños.</b> Cada organización tiene uno o más dueños. Un dueño puede invitar a otra persona a serlo, y también transferirle la organización; esa persona tiene que aceptar. Desde ese momento asume estas condiciones y, si reemplaza a quien pagaba el plan, también su pago.",
+        ),
         p(
           "Avisanos de inmediato ante cualquier uso no autorizado que detectes.",
         ),
@@ -554,7 +573,7 @@ export const dentuxTerms: LegalDocument = {
         list([
           "El saldo comprado se acredita cuando se confirma el pago.",
           "Se consume después de agotado el cupo del plan.",
-          "No vence al cerrar el ciclo y se conserva ante un cambio o una baja de plan.",
+          "No vence al cerrar el ciclo y se conserva ante un cambio o una baja de plan. Si la organización se da de baja, se pierde al terminar el plazo para reactivarla.",
           "Es de la organización a la que se acreditó: no se transfiere a otra organización ni se canjea por dinero.",
         ]),
       ],
@@ -617,10 +636,13 @@ export const dentuxTerms: LegalDocument = {
           "Desde el plan gratuito, un plan pago se activa al confirmarse su primer pago. Con una suscripción en curso, el cambio a otro plan queda agendado y entra en vigencia al pagarse el período siguiente, sin prorrateos.",
         ),
         p(
-          `La organización puede pedir la baja en cualquier momento desde su cuenta de ${siteConfig.name}. La baja se hace efectiva al final del período ya pagado —hasta entonces el plan sigue activo— y desde ese momento no se emiten más cobros. No hay devolución proporcional del período en curso ni del saldo de mensajes ya comprado.`,
+          `Quien paga puede pedir la baja de la suscripción en cualquier momento desde su cuenta de ${siteConfig.name}. La baja se hace efectiva al final del período ya pagado —hasta entonces el plan sigue activo— y desde ese momento no se emiten más cobros. No hay devolución proporcional del período en curso ni del saldo de mensajes ya comprado.`,
         ),
         p(
           `Lo anterior no afecta la devolución de pagos duplicados o erróneos ni los derechos que la ley reconoce de forma imperativa a los consumidores, que se rigen por los <a href="${solvorxTerms.path}#pagos-en-linea">términos generales</a>.`,
+        ),
+        p(
+          'Dar de baja la organización entera es otra cosa: está en <a href="#terminacion">Terminación y datos al finalizar</a>.',
         ),
         p(
           "Podemos suspender el servicio, con aviso previo, ante un incumplimiento grave de estas condiciones.",
@@ -718,10 +740,18 @@ export const dentuxTerms: LegalDocument = {
       title: "16. Terminación y datos al finalizar",
       blocks: [
         p(
-          "Al terminar la relación, la organización puede solicitar una copia de sus datos en un formato de uso corriente dentro de los treinta (30) días corridos siguientes.",
+          "Un dueño puede dar de baja la organización desde la configuración. Antes de confirmar, ahí mismo puede descargar sus pacientes y sus turnos.",
+        ),
+        list([
+          "Se cancelan los turnos futuros y se avisa a los pacientes que los tenían, si tienen correo o WhatsApp habilitado. A quién no se le puede avisar se muestra antes de confirmar.",
+          "Nadie del equipo puede entrar.",
+          "La suscripción termina en el momento, sin devolución del período en curso ni del saldo de mensajes.",
+        ]),
+        p(
+          "Durante los treinta (30) días corridos siguientes, cualquiera de sus dueños la puede reactivar, con sus datos y su saldo de mensajes. Los turnos cancelados y la suscripción no vuelven. En ese plazo también nos puede pedir una copia de sus datos en un formato de uso corriente.",
         ),
         p(
-          "Vencido ese plazo, procedemos a eliminar o anonimizar los datos, salvo aquellos que debamos conservar por una obligación legal o contable.",
+          "Después eliminamos los datos, salvo los que debamos conservar por una obligación legal o contable. Si la relación termina por otro motivo, corre el mismo plazo de treinta (30) días para pedir la copia antes de que se eliminen.",
         ),
       ],
     },
@@ -733,7 +763,7 @@ export const dentuxTerms: LegalDocument = {
           `${dentuxConfig.name} es un producto en evolución: podemos agregar, modificar o discontinuar funcionalidades. Si un cambio reduce de forma sustancial el servicio contratado, lo avisaremos con antelación razonable y la organización podrá darse de baja sin penalidad.`,
         ),
         p(
-          "La versión vigente de estas condiciones es la publicada en esta página, con su fecha de última actualización.",
+          `La versión vigente de estas condiciones es la publicada en esta página, con su fecha de última actualización. Cuando cambian, ${dentuxConfig.name} le pide a un dueño de la organización que acepte la versión nueva al entrar. Si no está de acuerdo, no hace falta que la acepte: desde ese mismo aviso puede llevarse sus datos y dar de baja la organización, sin penalidad, o escribirnos a ${legalEntity.email}.`,
         ),
       ],
     },

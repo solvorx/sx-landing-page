@@ -7,10 +7,6 @@
  * Cada dato de acá tiene que seguir siendo verdad: si cambia un proveedor, una
  * región, una cookie o un plazo de conservación, se cambia acá y se mueve
  * `updatedAt`.
- *
- * ⚠️ Los plazos marcados con `pending` en `retention` están en el código de
- * SX-73 pero todavía no en prod: se publica recién cuando lo estén. Ver
- * "Pendiente antes de publicar" en AGENTS.md.
  */
 
 import {
@@ -89,9 +85,8 @@ export const subprocessors: {
 
 /**
  * Cuánto se guarda cada cosa. Espejo de los plazos de sx-management-service
- * (`PersonalDataService`, `SecurityEventService`, `ActionTokenService`).
- * `pending` = el plazo publicado todavía NO es el que aplica prod. Los cumple
- * la rama `feat/SX-73/legals`; se saca la marca al terminar el pase:
+ * (`PersonalDataService`, `SecurityEventService`, `ActionTokenService`). Los
+ * cumplen:
  *
  * - Cuenta: 30 días para recuperarla y después el job
  *   `POST /v1/external/job/process-account-deletions` la anonimiza en DentuX, en
@@ -99,14 +94,12 @@ export const subprocessors: {
  * - Sesiones, códigos, auditoría, eventos de seguridad y constancias: el job
  *   `POST /v1/external/job/purge-personal-data`. Los dos, una vez por día en
  *   Cloud Scheduler.
- * - Registros técnicos: el índice TTL de `request_trace`, que en prod todavía
- *   es de ~2,85 años (`deploy/SX-73.registros.js` lo pasa a 30 días).
+ * - Registros técnicos: el índice TTL de `request_trace`, de 30 días.
  */
-export const retention: { data: string; period: string; pending?: boolean }[] = [
+export const retention: { data: string; period: string }[] = [
   {
     data: "Datos de la cuenta: nombre, correo, teléfono, usuario y foto, y la copia que guardan DentuX y VorPay",
     period: "Mientras la cuenta esté activa. Si pedís eliminarla, treinta (30) días corridos por si la querés recuperar; después se anonimizan. Si la pedís por WhatsApp o correo, dentro de los 30 días corridos.",
-    pending: true,
   },
   {
     data: "Contraseña (solo su versión cifrada, nunca el texto)",
@@ -115,27 +108,22 @@ export const retention: { data: string; period: string; pending?: boolean }[] = 
   {
     data: "Sesiones y dispositivos: dirección IP, navegador y dispositivo",
     period: "Hasta 30 días después de que la sesión vence o se cierra.",
-    pending: true,
   },
   {
     data: "Códigos y enlaces de un solo uso (verificación, recuperación, invitaciones)",
     period: "Vencen entre 10 minutos y 7 días después de emitidos; se borran dentro del día siguiente a su vencimiento.",
-    pending: true,
   },
   {
     data: "Registros técnicos de uso, con correos y teléfonos enmascarados",
     period: "30 días.",
-    pending: true,
   },
   {
     data: "Registro de acciones administrativas (quién cambió permisos, accesos o credenciales)",
     period: "2 años.",
-    pending: true,
   },
   {
     data: "Actividad de seguridad de tu cuenta: inicios de sesión, intentos fallidos, bloqueos y cambios de credenciales, con IP y navegador",
     period: "12 meses.",
-    pending: true,
   },
   {
     data: "Mensajes enviados y recibidos por la plataforma (correo y WhatsApp)",
@@ -144,7 +132,6 @@ export const retention: { data: string; period: string; pending?: boolean }[] = 
   {
     data: "Constancias de aceptación de estos textos, de autorizaciones a aplicaciones de terceros y de tus preferencias de novedades",
     period: "Mientras la cuenta exista y hasta 5 años después de eliminarla, solo como prueba de lo aceptado.",
-    pending: true,
   },
   {
     data: "Pagos y comprobantes",

@@ -100,16 +100,13 @@ publica la lista de precios (se ve en vivo en el panel y en el checkout).
   - si la Agencia Nacional de Protección de Datos ya funciona y si hace
     falta delegado de protección de datos (depende del decreto reglamentario
     de la Ley 7593).
-- **Que lo publicado sea verdad.** Los textos describen el sistema como queda
-  con `feat/SX-73/legals` desplegada en VorPay, DentuX y SolvorX. Esta landing
-  se publica al final. Antes:
-  - los tres servicios y sus webs, con sus migraciones;
-  - los jobs diarios en Cloud Scheduler: `purge-personal-data` y
-    `process-account-deletions` de sx-management-service, y el de clínicas dadas
-    de baja de DentuX. Sin ellos no se cumplen los plazos de `retention`;
-  - `request_trace` a 30 días en prod (`deploy/SX-73.registros.js`);
-  - después, sacar los `pending` de `retention`;
-  - confirmar que Neon hace respaldos (lo afirma el acuerdo de encargo).
+- **Que lo publicado sea verdad.** Los textos describen lo que hay en prod
+  desde el 2026-12-28. Los plazos de `retention` los cumplen los jobs de Cloud
+  Scheduler (`purge-personal-data` y `process-account-deletions` de
+  sx-management-service, y el de clínicas dadas de baja de DentuX) y el índice
+  de 30 días de `request_trace`: si uno se apaga, el texto deja de ser verdad.
+  Un plazo que cambia se publica cuando prod ya lo cumple. Falta confirmar que
+  Neon hace respaldos (lo afirma el acuerdo de encargo).
 - **Versiones de los textos.** Las de `constant.legal` en
   sx-management-service tienen que ser el `updatedAt` de los Términos
   (`legal.ts`) y de la Privacidad (`privacy.ts`): si cambia un texto, cambia la

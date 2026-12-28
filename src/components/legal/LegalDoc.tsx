@@ -13,9 +13,9 @@ const linkStyles =
 
 /**
  * Documento legal: encabezado con la fecha de vigencia, índice lateral fijo y
- * el articulado. El contenido llega entero desde `src/lib/legal.ts`; este
- * componente solo lo maqueta, así que sirve igual para los términos de
- * SolvorX y para los de DentuX.
+ * el articulado. El contenido llega entero desde `src/lib/` (legal.ts,
+ * privacy.ts, support.ts, dpa.ts); este componente solo lo maqueta, así que
+ * sirve igual para todos los documentos legales.
  */
 export function LegalDoc({
   document,
@@ -114,6 +114,57 @@ export function LegalDoc({
                         className={`text-sm leading-relaxed text-brand-slate/70 ${linkStyles}`}
                         dangerouslySetInnerHTML={{ __html: block.text }}
                       />
+                    ) : block.type === "table" ? (
+                      /* En un teléfono cada fila es una ficha, con el nombre de
+                         la columna arriba de cada dato: así se lee entera sin
+                         scroll horizontal. Los `role` conservan la tabla para
+                         los lectores de pantalla, que la pierden con `block`. */
+                      <div
+                        key={i}
+                        className="overflow-hidden rounded-xl border border-brand-ink/10"
+                      >
+                        <table
+                          role="table"
+                          className="block w-full border-collapse text-left text-sm md:table"
+                        >
+                          <thead
+                            role="rowgroup"
+                            className="sr-only bg-brand-ink/[0.03] md:not-sr-only md:table-header-group"
+                          >
+                            <tr role="row">
+                              {block.head.map((cell) => (
+                                <th
+                                  key={cell}
+                                  role="columnheader"
+                                  scope="col"
+                                  className="px-4 py-3 font-display text-xs font-semibold text-brand-ink"
+                                >
+                                  {cell}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody role="rowgroup" className="block md:table-row-group">
+                            {block.rows.map((row) => (
+                              <tr
+                                key={row.join("|")}
+                                role="row"
+                                className="block space-y-2 border-t border-brand-ink/8 px-4 py-4 align-top first:border-t-0 md:table-row md:first:border-t"
+                              >
+                                {row.map((cell, j) => (
+                                  <td
+                                    key={j}
+                                    role="cell"
+                                    data-label={block.head[j]}
+                                    className={`block leading-relaxed wrap-anywhere text-brand-slate/70 before:block before:text-xs before:font-semibold before:text-brand-ink before:content-[attr(data-label)] md:table-cell md:px-4 md:py-3 md:before:hidden ${linkStyles}`}
+                                    dangerouslySetInnerHTML={{ __html: cell }}
+                                  />
+                                ))}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
                     ) : (
                       <ul key={i} className="space-y-2">
                         {block.items.map((item) => (

@@ -23,11 +23,27 @@ import {
 } from "@/lib/legal";
 import { siteConfig } from "@/lib/site";
 
-/** Fecha de la última revisión de los dos documentos de este archivo. */
-const updatedAt = "2026-12-21";
+/**
+ * Fecha de la última revisión de cada documento. La de la Privacidad es la
+ * versión que se acepta al entrar: tiene que ser igual a
+ * `constant.legal.privacyVersion` de sx-management-service.
+ */
+const updatedAt = "2027-01-02";
+const cookiesUpdatedAt = "2026-12-21";
 
 /** URL pública de la cuenta de SolvorX (sx-account-web). */
 const accountUrl = "https://account.solvorx.com";
+
+/** Enlaces de Google que cita la sección de Google Calendar. */
+const googleLinks = {
+  connections: "https://myaccount.google.com/connections",
+  privacy: "https://policies.google.com/privacy?hl=es",
+  userDataPolicy:
+    "https://developers.google.com/terms/api-services-user-data-policy?hl=es-419",
+};
+
+const googleLink = (href: string, text: string) =>
+  `<a href="${href}" target="_blank" rel="noreferrer noopener">${text}</a>`;
 
 const vorpayPrivacyLink = (text: string) =>
   `<a href="${vorpayLinks.privacy}" target="_blank" rel="noreferrer noopener">${text}</a>`;
@@ -95,6 +111,10 @@ export const subprocessors: {
  *   `POST /v1/external/job/purge-personal-data`. Los dos, una vez por día en
  *   Cloud Scheduler.
  * - Registros técnicos: el índice TTL de `request_trace`, de 30 días.
+ * - Google Calendar: sx-dentux-service borra el permiso al desconectar
+ *   (`GoogleCalendarConnectService.disconnect`), el correo de Google al eliminar
+ *   la cuenta (`IdentityUserAccountService.erase`) y todo lo demás con la clínica
+ *   (`OrganizationPurgeService`, 30 días después de la baja).
  */
 export const retention: { data: string; period: string }[] = [
   {
@@ -128,6 +148,18 @@ export const retention: { data: string; period: string }[] = [
   {
     data: "Mensajes enviados y recibidos por la plataforma (correo y WhatsApp)",
     period: "30 días.",
+  },
+  {
+    data: "Google Calendar en DentuX: permiso de acceso a tu cuenta de Google (cifrado)",
+    period: "Hasta que desconectes la cuenta.",
+  },
+  {
+    data: "Google Calendar en DentuX: correo e identificador de la cuenta de Google que conectaste",
+    period: "Hasta que termine la eliminación de tu cuenta o se borren los datos de la clínica.",
+  },
+  {
+    data: "Google Calendar en DentuX: título, fecha y hora de los eventos del calendario de DentuX",
+    period: "Mientras la clínica use DentuX y hasta 30 días después de darla de baja.",
   },
   {
     data: "Constancias de aceptación de estos textos, de autorizaciones a aplicaciones de terceros y de tus preferencias de novedades",
@@ -300,6 +332,7 @@ export const privacyPolicy: LegalDocument = {
           `La cuenta de ${siteConfig.name}: el registro, el inicio de sesión y la sección <a href="${accountUrl}">Mi cuenta</a>.`,
           `El inicio de sesión con tu cuenta de ${siteConfig.name} en otras aplicaciones, nuestras o de terceros.`,
           "El checkout donde se pagan nuestros productos.",
+          'La conexión opcional de <a href="#google-calendar">Google Calendar en DentuX</a>.',
         ]),
         p(
           `<b>Cuando tratamos datos por cuenta de un cliente</b> —por ejemplo, los pacientes que una clínica carga en DentuX— el responsable es ese cliente, y ${siteConfig.name} actúa como encargado del tratamiento, según el <a href="${legalPaths.dpa}">Acuerdo de encargo de tratamiento de datos</a>. Para ejercer tus derechos sobre esos datos, dirigite al cliente; si nos escribís a nosotros, le trasladamos el pedido.`,
@@ -318,6 +351,7 @@ export const privacyPolicy: LegalDocument = {
           "<b>Credenciales:</b> tu contraseña, que guardamos solo en una versión cifrada que no permite recuperarla.",
           "<b>Datos de uso y seguridad:</b> dirección IP, tipo de navegador y de dispositivo, fecha y hora de cada inicio de sesión, y registros técnicos de las operaciones que hacés.",
           "<b>Datos de pago:</b> nombre, correo, documento de identidad o RUC y teléfono de quien paga, y el detalle de cada pago. No recibimos ni guardamos datos de tarjetas.",
+          '<b>Google Calendar, si lo conectás en DentuX:</b> el correo de esa cuenta de Google y los eventos del calendario que crea DentuX. El detalle está en <a href="#google-calendar">la sección 6</a>.',
           "<b>Consultas:</b> lo que nos escribís por WhatsApp o por correo y tus datos de contacto.",
           "<b>Constancias:</b> qué versión de estos textos aceptaste, tu declaración de edad, a qué aplicaciones de terceros autorizaste y qué novedades aceptaste recibir, con la fecha, la hora y la dirección IP de cada una.",
           "<b>Actividad de seguridad:</b> inicios de sesión, intentos fallidos, bloqueos y cambios de contraseña, correo o teléfono, con la dirección IP y el navegador.",
@@ -349,6 +383,10 @@ export const privacyPolicy: LegalDocument = {
             [
               "Compartir tus datos con una aplicación de un tercero cuando entrás a ella con tu cuenta",
               "Tu consentimiento, que te pedimos en la pantalla de inicio de sesión y podés retirar desde Mi cuenta",
+            ],
+            [
+              "Sincronizar tu agenda de DentuX con tu cuenta de Google",
+              "Tu consentimiento, que das al conectarla y podés retirar desconectándola",
             ],
             [
               "Guardar constancia de lo que aceptaste y autorizaste",
@@ -389,8 +427,42 @@ export const privacyPolicy: LegalDocument = {
       ],
     },
     {
+      id: "google-calendar",
+      title: "6. Google Calendar en DentuX",
+      blocks: [
+        p(
+          "Si sos profesional y usás DentuX, podés conectar tu cuenta de Google para ver y cargar tus turnos desde el calendario de tu celular. Es opcional: si no la conectás, no recibimos ningún dato de tu cuenta de Google.",
+        ),
+        p("<b>A qué accedemos.</b>"),
+        list([
+          "<b>De tu cuenta:</b> el correo y el identificador, para mostrarte cuál conectaste.",
+          "<b>De tu calendario:</b> solo el que DentuX crea en tu cuenta. Ahí leemos, creamos, cambiamos y borramos eventos. El permiso que te pedimos no nos deja ver tus otros calendarios.",
+        ]),
+        p("<b>Para qué lo usamos.</b>"),
+        list([
+          "Para convertir en turnos los eventos que cargás en ese calendario. Con el título, la fecha y la hora reconocemos al paciente y reservamos el horario.",
+          "Para copiar a ese calendario los turnos de DentuX, con el nombre, el teléfono y el correo del paciente y el estado del turno.",
+        ]),
+        p(
+          `No usamos estos datos para publicidad ni para entrenar modelos de inteligencia artificial, y no los vendemos. Nadie de ${siteConfig.name} los lee, salvo que nos lo pidas para ayudarte, que haga falta por seguridad o que lo exija la ley.`,
+        ),
+        p(
+          `<b>Quién más los ve.</b> El equipo de tu clínica que tiene acceso a tu agenda y los proveedores de la sección 7. Lo que copiamos a tu calendario queda en tu cuenta de Google, que lo trata según ${googleLink(googleLinks.privacy, "su propia política de privacidad")}. Si compartís ese calendario, esas personas también ven los datos de los pacientes.`,
+        ),
+        p(
+          "<b>Cuánto tiempo los guardamos.</b> El permiso de acceso se guarda cifrado y se borra al desconectar. El correo de la cuenta de Google, hasta que elimines tu cuenta o se borren los datos de la clínica. El título, la fecha y la hora de los eventos, mientras la clínica use DentuX y hasta 30 días después de darla de baja.",
+        ),
+        p(
+          `<b>Cómo desconectarla.</b> Desde Configuración → Google en DentuX, o desde ${googleLink(googleLinks.connections, "los permisos de tu cuenta de Google")}. El calendario y sus eventos quedan en tu cuenta: podés borrarlos ahí.`,
+        ),
+        p(
+          `El uso que hace DentuX de la información que recibe de las API de Google cumple la ${googleLink(googleLinks.userDataPolicy, "Política de Datos del Usuario de los Servicios de las API de Google")}, incluidos los requisitos de Uso Limitado.`,
+        ),
+      ],
+    },
+    {
       id: "destinatarios",
-      title: "6. Con quién los compartimos",
+      title: "7. Con quién los compartimos",
       blocks: [
         p(
           "Para prestar el servicio nos apoyamos en proveedores que tratan datos por nuestra cuenta, solo para lo que les encargamos y bajo obligaciones de confidencialidad y seguridad:",
@@ -406,16 +478,16 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "transferencias",
-      title: "7. Transferencias internacionales",
+      title: "8. Transferencias internacionales",
       blocks: [
         p(
-          "Esos proveedores guardan los datos en São Paulo, Brasil, salvo WhatsApp, que Meta procesa en Estados Unidos. Algunos son empresas de otros países y pueden acceder a los datos desde allá para mantener el servicio. Esas transferencias se hacen con las garantías que exige el art. 19 de la Ley N.º 7593/2025: los contratos con cada proveedor incluyen cláusulas de protección de datos y medidas de seguridad equivalentes a las de esta política.",
+          "Esos proveedores guardan los datos en São Paulo, Brasil, salvo WhatsApp, que Meta procesa en Estados Unidos. Si conectás Google Calendar en DentuX, Google puede procesar los datos de ese calendario en otros países donde tiene servidores. Algunos proveedores son empresas de otros países y pueden acceder a los datos desde allá para mantener el servicio. Esas transferencias se hacen con las garantías que exige el art. 19 de la Ley N.º 7593/2025: los contratos con cada proveedor incluyen cláusulas de protección de datos y medidas de seguridad equivalentes a las de esta política.",
         ),
       ],
     },
     {
       id: "conservacion",
-      title: "8. Cuánto tiempo los guardamos",
+      title: "9. Cuánto tiempo los guardamos",
       blocks: [
         table(
           ["Datos", "Plazo"],
@@ -428,7 +500,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "derechos",
-      title: "9. Tus derechos y cómo ejercerlos",
+      title: "10. Tus derechos y cómo ejercerlos",
       blocks: [
         p("Podés pedirnos en cualquier momento:"),
         list([
@@ -452,7 +524,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "seguridad",
-      title: "10. Seguridad",
+      title: "11. Seguridad",
       blocks: [
         p("Aplicamos medidas técnicas y organizativas para proteger tus datos, entre ellas:"),
         list([
@@ -469,7 +541,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "menores",
-      title: "11. Menores de edad",
+      title: "12. Menores de edad",
       blocks: [
         p(
           `Para crear una cuenta hay que tener al menos ${minimumAge} años, y se declara al registrarse. No permitimos cuentas de personas menores de esa edad: si detectamos una, la eliminamos.`,
@@ -481,7 +553,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "cookies",
-      title: "12. Cookies",
+      title: "13. Cookies",
       blocks: [
         p(
           `Usamos solo cookies necesarias para que funcionen el inicio de sesión y la cuenta, y algunas de preferencia, como la que recuerda el tema claro u oscuro. No usamos cookies de publicidad ni de analítica. El detalle está en la <a href="${legalPaths.cookies}">Política de Cookies</a>.`,
@@ -490,7 +562,7 @@ export const privacyPolicy: LegalDocument = {
     },
     {
       id: "cambios",
-      title: "13. Cambios en esta política",
+      title: "14. Cambios en esta política",
       blocks: [
         p(
           "La versión vigente es la publicada en esta página, con su fecha de última actualización. Si hacemos un cambio importante —por ejemplo, una finalidad nueva o un proveedor nuevo en otro país— te lo avisamos por correo electrónico o dentro de la cuenta con al menos quince (15) días corridos de anticipación.",
@@ -507,7 +579,7 @@ export const cookiePolicy: LegalDocument = {
   title: "Política de Cookies",
   description: `Qué cookies usan el sitio y las aplicaciones de ${siteConfig.name} y para qué.`,
   summary: `Una cookie es un archivo pequeño que un sitio guarda en tu navegador. ${siteConfig.name} usa solo las necesarias para que funcionen el inicio de sesión y sus aplicaciones, y algunas de preferencia. Complementa la <a href="${legalPaths.privacy}">Política de Privacidad</a>.`,
-  updatedAt,
+  updatedAt: cookiesUpdatedAt,
   sections: [
     {
       id: "cuales",

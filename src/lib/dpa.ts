@@ -46,7 +46,7 @@ export const dataProcessingAgreement: LegalDocument = {
   title: "Acuerdo de encargo de tratamiento de datos",
   description: `Condiciones en las que ${siteConfig.name} trata datos personales por cuenta de sus clientes, conforme al art. 11 de la Ley N.º 7593/2025.`,
   summary: `Este acuerdo regula el tratamiento de datos personales que ${siteConfig.name} hace por cuenta de sus clientes cuando les presta un servicio. Forma parte de los <a href="${legalPaths.terms}">Términos y condiciones</a> y de las condiciones de cada producto, y se acepta junto con ellas.`,
-  updatedAt: "2026-12-21",
+  updatedAt: "2027-01-02",
   sections: [
     {
       id: "partes",
@@ -67,6 +67,9 @@ export const dataProcessingAgreement: LegalDocument = {
       blocks: [
         p(
           `${siteConfig.name} aloja, almacena, organiza, consulta y transmite los datos que el cliente carga o genera en el servicio, y envía en su nombre las comunicaciones que el cliente configura (por ejemplo, recordatorios de turnos). La única finalidad es prestar el servicio contratado.`,
+        ),
+        p(
+          `<b>Google Calendar en DentuX:</b> si un profesional del cliente conecta su cuenta de Google, el cliente le indica a ${siteConfig.name} copiar a un calendario de esa cuenta los turnos del profesional, con el nombre, el teléfono y el correo de cada paciente. Esa cuenta es del profesional y no de ${siteConfig.name}: decidir quién la conecta y con quién se comparte el calendario le corresponde al cliente. Se puede desconectar en cualquier momento.`,
         ),
       ],
     },

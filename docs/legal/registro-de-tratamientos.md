@@ -10,7 +10,7 @@ Si cambia un tratamiento, se cambia acá primero y después en los textos.
   (sx-account-web), consola interna (sx-console-web), backend
   (sx-management-service), el checkout con el que se pagan los productos de
   SolvorX (VorPay) y la landing. DentuX y VorPay se registran aparte.
-- **Última revisión:** 2026-12-28.
+- **Última revisión:** 2027-01-02.
 - **«Coincide»** quiere decir que prod cumple el plazo publicado. Entre
   paréntesis, qué lo hace cumplir.
 
@@ -39,6 +39,7 @@ Si cambia un tratamiento, se cambia acá primero y después en los textos.
 | E1 | Mensajería por cuenta de proyectos | Cada proyecto o cliente (por ejemplo, las clínicas de DentuX) | Destinatarios, contenido, respuestas entrantes | Terceros (pacientes, clientes del cliente) | management (`message.log`, `message.event`) | 30 días | Acuerdo de encargo (`/encargo-de-datos`) |
 | E2 | Datos de pacientes en DentuX | La clínica | Identificación, contacto, turnos, datos de salud | Pacientes | sx-dentux-service | Según la clínica. Dada de baja, 30 días para reactivarla o pedir una copia; después se borra | Acuerdo de encargo |
 | E3 | Proyectos con servicio administrado | El cliente | Los que defina cada propuesta | Usuarios del cliente | Según el proyecto | Según la propuesta | Acuerdo de encargo |
+| E4 | Google Calendar en DentuX (DX-27), opcional por profesional | La clínica | Del profesional: correo e id de Google, permiso cifrado. Del calendario de DentuX: título, fecha y hora. Hacia Google: nombre, teléfono y correo del paciente, y estado del turno | Profesionales y pacientes | sx-dentux-service (schema `integration`) | El permiso, hasta desconectar; el resto, con la cuenta o 30 días después de la baja de la clínica | Acuerdo de encargo, cláusula 2 |
 
 La cobranza de los comercios en VorPay tiene su propio encargo, en sus términos: 90 días después de la baja.
 
@@ -55,6 +56,7 @@ SolvorX, DentuX y VorPay comparten las cuentas de MongoDB Atlas, Upstash y Resen
 | Upstash | Brasil (`sa-east-1`) | DPA de Upstash |
 | Resend | Brasil (`sa-east-1`) | DPA de Resend |
 | Meta (WhatsApp) | Estados Unidos | Términos de WhatsApp Business |
+| Google Calendar (cuenta del profesional) | Donde Google tenga servidores | No es subencargado: es la cuenta del profesional, por indicación de la clínica |
 
 Twilio salió de la lista: los SMS están apagados. Si vuelven, vuelve acá y a la
 Política de Privacidad antes de mandar el primero.
